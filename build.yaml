@@ -1,0 +1,9 @@
+# Settings for code generation (dart run build_runner build -d).
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          # Dart fields use camelCase, JSON keys use snake_case:
+          # createdAt <-> created_at
+          field_rename: snake
