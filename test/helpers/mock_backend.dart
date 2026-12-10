@@ -11,7 +11,7 @@ import 'fake_secure_storage.dart';
 /// in-app MockRideServer. Retries don't wait, so tests stay fast.
 class MockBackend {
   MockBackend({String? token = 'test-token'})
-    : server = MockRideServer(slowDelay: Duration.zero),
+    : server = MockRideServer(slowDelay: Duration.zero, autoDrive: false),
       storage = FakeSecureStorage(token) {
     dio = createHttpClient(
       baseUrl: 'https://mock.rider.local/api',

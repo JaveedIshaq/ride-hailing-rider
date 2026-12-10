@@ -6,6 +6,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rider_app/core/network/mock_ride_simulator.dart';
+import 'package:rider_app/core/realtime/ride_event.dart';
 import 'package:rider_app/features/ride/data/model/driver.dart';
 import 'package:rider_app/features/ride/data/model/fare_estimate.dart';
 import 'package:rider_app/features/ride/data/model/lat_lng.dart';
@@ -42,8 +44,19 @@ class MockRideServer implements HttpClientAdapter {
     this.slowDelay = const Duration(seconds: 3),
     DateTime Function()? clock,
     math.Random? random,
+    this.autoDrive = true,
+    Duration tick = const Duration(seconds: 1),
   }) : _clock = clock ?? DateTime.now,
-       _random = random ?? math.Random(7);
+       _random = random ?? math.Random(7) {
+    simulator = MockRideSimulator(this, tick: tick);
+  }
+
+  /// Moves new rides along (searching → … → completed). Off in data-layer
+  /// tests, so rides stay where the test puts them.
+  final bool autoDrive;
+
+  /// The mock drivers.
+  late final MockRideSimulator simulator;
 
   final FareCalculator fares;
   final DateTime Function() _clock;
@@ -73,6 +86,15 @@ class MockRideServer implements HttpClientAdapter {
 
   /// How many rides exist (tests check "only one ride was created").
   int get rideCount => _rides.length;
+
+  // ---- Events, read by FakeRideSocket (the server side of the WebSocket) ----
+
+  final _events = StreamController<(String, RideEvent)>.broadcast();
+
+  void emit(String rideId, RideEvent event) => _events.add((rideId, event));
+
+  Stream<RideEvent> eventsFor(String rideId) =>
+      _events.stream.where((e) => e.$1 == rideId).map((e) => e.$2);
 
   // ---- HttpClientAdapter ----
 
@@ -132,6 +154,11 @@ class MockRideServer implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 
+  void dispose() {
+    simulator.dispose();
+    _events.close();
+  }
+
   // ---- Endpoints ----
 
   ResponseBody _estimate(Map<String, dynamic> body) {
@@ -181,6 +208,7 @@ class MockRideServer implements HttpClientAdapter {
     );
     _rides[ride.id] = ride;
     _rideByKey[key] = ride.id;
+    if (autoDrive) simulator.start(ride);
     return _json(201, ride.toJson());
   }
 
@@ -301,7 +329,11 @@ class MockRideServer implements HttpClientAdapter {
 
 /// The one mock server of the app (fake mode). The dev panel and the fake
 /// WebSocket use the same instance.
-final mockRideServerProvider = Provider<MockRideServer>((ref) => MockRideServer());
+final mockRideServerProvider = Provider<MockRideServer>((ref) {
+  final server = MockRideServer();
+  ref.onDispose(server.dispose);
+  return server;
+});
 
 /// The failure switched on in the dev panel. Writes it into the mock server
 /// and lets the UI (offline banner) react to it.
