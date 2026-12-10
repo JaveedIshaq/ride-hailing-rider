@@ -150,3 +150,22 @@ extension AkThemeTokens on BuildContext {
   AkRadius get akRadius => Theme.of(this).extension<AkRadius>()!;
   AkColors get akColors => Theme.of(this).extension<AkColors>()!;
 }
+
+/// The black-and-white palette from devdocs/design-system.md (zinc greys,
+/// no accent colour). State is shown with weight, fill, borders and icons,
+/// so colour is never the only signal.
+abstract final class AkPalette {
+  static const ink = Color(0xFF09090B);
+  static const background = Color(0xFFFFFFFF);
+  static const surfaceAlt = Color(0xFFFAFAFA);
+  static const muted = Color(0xFFF4F4F5);
+  static const border = Color(0xFFE4E4E7);
+  static const borderStrong = Color(0xFFD4D4D8);
+  static const textSecondary = Color(0xFF52525B);
+  static const disabled = Color(0xFF71717A);
+  static const decorative = Color(0xFFA1A1AA);
+}
+
+/// Numbers (fares, distances, times, plates) use equal-width digits so they
+/// don't jump while they change.
+const akNumbers = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
