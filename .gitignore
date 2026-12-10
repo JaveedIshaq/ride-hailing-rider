@@ -49,3 +49,7 @@ app.*.map.json
 
 # Local env values (never commit)
 .env
+
+# Private working notes (kept locally, not part of the submission)
+devdocs/
+CLAUDE.md
