@@ -7,3 +7,5 @@ targets:
           # Dart fields use camelCase, JSON keys use snake_case:
           # createdAt <-> created_at
           field_rename: snake
+          # Nested models become maps too (needed for jsonEncode in the mock server).
+          explicit_to_json: true

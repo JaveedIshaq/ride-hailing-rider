@@ -3,22 +3,30 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rider_app/config/env.dart';
+import 'package:rider_app/core/network/mock_ride_server.dart';
+import 'package:rider_app/core/network/retry_interceptor.dart';
 import 'package:rider_app/core/storage/secure_storage.dart';
 
-/// Builds the one Dio the app uses for the REST backend (docs/api-contract.md).
+/// Builds the one Dio the app uses (see the API section of the README).
 ///
 /// - Every request sends and asks for JSON.
 /// - An interceptor adds `Authorization: Bearer <token>` when a token is saved.
 /// - [onUnauthorized] runs when a request that sent a token gets 401:
 ///   the token no longer works, so the session has ended.
+/// - A RetryInterceptor retries safe requests on network errors and 5xx.
+/// - [adapter]: the MockRideServer in fake mode; null = the real network.
 Dio createHttpClient({
   required String baseUrl,
   required SecureStorage storage,
   void Function()? onUnauthorized,
+  HttpClientAdapter? adapter,
+  Future<void> Function(Duration)? retrySleep,
 }) {
   final dio = Dio(
     BaseOptions(
-      baseUrl: baseUrl,
+      // Paths are relative ('rides'), so the base must end with '/':
+      // '.../api' + 'rides' would otherwise resolve to '.../rides'.
+      baseUrl: baseUrl.endsWith('/') ? baseUrl : '$baseUrl/',
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 20),
       sendTimeout: const Duration(seconds: 20),
@@ -27,7 +35,11 @@ Dio createHttpClient({
       headers: {Headers.acceptHeader: Headers.jsonContentType},
     ),
   );
-  dio.interceptors.add(_AuthInterceptor(storage, onUnauthorized));
+  if (adapter != null) dio.httpClientAdapter = adapter;
+  // Order matters: auth adds the token, then retry may resend the request.
+  dio.interceptors
+    ..add(_AuthInterceptor(storage, onUnauthorized))
+    ..add(RetryInterceptor(dio, sleep: retrySleep));
   return dio;
 }
 
@@ -64,12 +76,14 @@ final unauthorizedEventsProvider = Provider<StreamController<void>>((ref) {
   return events;
 });
 
-/// The app's Dio. Only the rest backend uses it.
+/// The app's Dio. In fake mode its adapter is the in-app MockRideServer,
+/// so every interceptor still runs.
 final httpClientProvider = Provider<Dio>((ref) {
   final events = ref.watch(unauthorizedEventsProvider);
   return createHttpClient(
     baseUrl: Env.apiBaseUrl,
     storage: ref.watch(secureStorageProvider),
     onUnauthorized: () => events.add(null),
+    adapter: Env.backend == Backend.fake ? ref.watch(mockRideServerProvider) : null,
   );
 });
