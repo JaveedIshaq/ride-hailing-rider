@@ -4,6 +4,8 @@ The rider side of a ride-hailing app: choose pickup and destination, compare rid
 
 It runs **with no backend and no API keys**. An in-app mock server sits *below* Dio, and a simulated WebSocket moves rides along. The real network stack (auth, retries, timeouts, error mapping) therefore runs exactly as it would against a real server. Pointing the app at a real backend is a configuration change.
 
+**Try it without building:** [Android APK and a 2-minute demo video from a real phone](https://github.com/JaveedIshaq/ride-hailing-rider/releases/tag/v1.0.0) (Release v1.0.0). The iOS simulator recording is at [`docs/demo.mp4`](docs/demo.mp4).
+
 <p>
 <img src="docs/screenshots/02-home.png" width="180">
 <img src="docs/screenshots/04-ride-category-fare-eta.png" width="180">
@@ -53,7 +55,7 @@ Values are read at build time. Copy `.env.example` to `.env` (git-ignored) and r
 | `LOCATION_STALE_SECONDS` | `10` | Seconds without a driver location before "location delayed" |
 
 ### Developer panel
-In debug builds with the fake backend, a small **DEV** chip sits in the top-right corner. It switches on each failure and scenario (offline, timeout, 500, malformed JSON, driver cancels, location stops, late events, connection drop, background, and complete-on-server). See [section 6](#6-edge-cases). It is compiled out of release builds (`kDebugMode`).
+With the fake backend, a small **DEV** chip sits in the top-right corner. It switches on each failure and scenario (offline, timeout, 500, malformed JSON, driver cancels, location stops, late events, connection drop, background, and complete-on-server). See [section 6](#6-edge-cases). It is compiled out of normal release builds. The reviewer APK keeps it on with `flutter build apk --release --dart-define=DEV_PANEL=true`.
 
 ## 2. Tests
 
@@ -228,7 +230,7 @@ Also handled:
 | ![](docs/screenshots/08b-trip-started.png) Trip started | ![](docs/screenshots/09-ride-summary.png) Ride summary | ![](docs/screenshots/10a-edge-offline-booking.png) Offline while booking | ![](docs/screenshots/10b-edge-location-delayed.png) Location delayed |
 | ![](docs/screenshots/10c-edge-driver-cancelled.png) Driver cancelled | ![](docs/screenshots/10d-dev-panel.png) Developer panel | | |
 
-The screen recording of the full flow is at [`docs/demo.mp4`](docs/demo.mp4).
+The screen recording of the full flow (iOS simulator) is at [`docs/demo.mp4`](docs/demo.mp4). A 2-minute Android recording of the release APK on a real phone, with every edge case, is attached to [Release v1.0.0](https://github.com/JaveedIshaq/ride-hailing-rider/releases/tag/v1.0.0).
 
 ## 9. Known limitations and future work
 
