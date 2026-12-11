@@ -25,4 +25,8 @@ abstract final class Env {
     'LOCATION_STALE_SECONDS',
     defaultValue: 10,
   );
+
+  /// Shows the DEV edge-case panel outside debug builds, for the reviewer APK:
+  /// `flutter build apk --dart-define=DEV_PANEL=true`.
+  static const devPanel = bool.fromEnvironment('DEV_PANEL');
 }

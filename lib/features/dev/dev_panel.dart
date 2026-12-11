@@ -11,13 +11,13 @@ import 'package:rider_app/features/ride/domain/ride_status.dart';
 import 'package:rider_app/features/ride/logic/ride_controller.dart';
 import 'package:rider_app/features/ride/logic/ride_flow_state.dart';
 
-/// A small "DEV" button (debug builds + fake backend only) that opens
-/// switches for every edge case, so reviewers can trigger each one in
-/// seconds. kDebugMode is a compile-time constant: release builds drop it.
+/// A small "DEV" button (fake backend only) that opens switches for every
+/// edge case, so reviewers can trigger each one in seconds. On in debug
+/// builds; in release builds only with `--dart-define=DEV_PANEL=true`.
 class DevPanelButton extends ConsumerWidget {
   const DevPanelButton({super.key});
 
-  static bool get enabled => kDebugMode && Env.backend == Backend.fake;
+  static bool get enabled => (kDebugMode || Env.devPanel) && Env.backend == Backend.fake;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
